@@ -11,6 +11,7 @@ import {
 import { router, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
+import RefundStatusCard from "@/components/RefundStatusCard";
 import TicketPassCard from "@/components/TicketPassCard";
 import { FastTixColors } from "@/constants/fasttix";
 import { formatDateTime, formatRupiah } from "@/lib/format";
@@ -39,7 +40,11 @@ export default function OrderTicketsScreen() {
       setError(null);
       setOrder(fetchedOrder);
 
-      if (fetchedOrder.status.toLowerCase() === "paid") {
+      if (
+        fetchedOrder.status.toLowerCase() === "paid" ||
+        (fetchedOrder.status.toLowerCase() === "cancelled" &&
+          (Boolean(fetchedOrder.paid_at) || Boolean(fetchedOrder.refund)))
+      ) {
         const list = await orderService.getMyOrderTickets(orderId);
         setTickets(list);
       } else {
@@ -65,7 +70,11 @@ export default function OrderTicketsScreen() {
         setError(null);
         setOrder(fetchedOrder);
 
-        if (fetchedOrder.status.toLowerCase() === "paid") {
+        if (
+          fetchedOrder.status.toLowerCase() === "paid" ||
+          (fetchedOrder.status.toLowerCase() === "cancelled" &&
+            (Boolean(fetchedOrder.paid_at) || Boolean(fetchedOrder.refund)))
+        ) {
           const list = await orderService.getMyOrderTickets(orderId);
           if (!cancelled) {
             setTickets(list);
@@ -93,6 +102,11 @@ export default function OrderTicketsScreen() {
 
   const isPaid = order?.status?.toLowerCase() === "paid";
   const isPending = order?.status?.toLowerCase() === "pending";
+  const isCancelledEventOrder =
+    order?.status?.toLowerCase() === "cancelled" &&
+    (Boolean(order?.paid_at) ||
+      Boolean(order?.refund) ||
+      order?.event?.status?.toLowerCase() === "cancelled");
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
@@ -147,16 +161,28 @@ export default function OrderTicketsScreen() {
                     <View
                       style={[
                         styles.statusIconWrap,
-                        isPaid ? styles.paidIconBg : styles.pendingIconBg,
+                        isPaid
+                          ? styles.paidIconBg
+                          : isCancelledEventOrder
+                            ? styles.cancelledIconBg
+                            : styles.pendingIconBg,
                       ]}
                     >
                       <Ionicons
-                        name={isPaid ? "checkmark-circle" : "time"}
+                        name={
+                          isPaid
+                            ? "checkmark-circle"
+                            : isCancelledEventOrder
+                              ? "close-circle"
+                              : "time"
+                        }
                         size={22}
                         color={
                           isPaid
                             ? FastTixColors.successText
-                            : FastTixColors.warningText
+                            : isCancelledEventOrder
+                              ? FastTixColors.dangerText
+                              : FastTixColors.warningText
                         }
                       />
                     </View>
@@ -164,9 +190,11 @@ export default function OrderTicketsScreen() {
                       <Text style={styles.bannerTitle}>
                         {isPaid
                           ? "Pembayaran Berhasil"
-                          : isPending
-                          ? "Menunggu Pembayaran"
-                          : "Status Pesanan: " + order.status.toUpperCase()}
+                          : isCancelledEventOrder
+                            ? "Event Dibatalkan · E-Ticket Nonaktif"
+                            : isPending
+                              ? "Menunggu Pembayaran"
+                              : "Status Pesanan: " + order.status.toUpperCase()}
                       </Text>
                       <Text style={styles.bannerCode}>
                         {order.kode_order} · {formatRupiah(order.total_harga)}
@@ -174,11 +202,19 @@ export default function OrderTicketsScreen() {
                     </View>
                   </View>
 
-                  {order.paid_at ? (
+                  {order.paid_at && !isCancelledEventOrder ? (
                     <Text style={styles.bannerMeta}>
                       Terverifikasi pada {formatDateTime(order.paid_at)} ·{" "}
                       {tickets.length} tiket diterbitkan
                     </Text>
+                  ) : null}
+
+                  {order.refund ||
+                  order.event?.status?.toLowerCase() === "cancelled" ? (
+                    <RefundStatusCard
+                      refund={order.refund}
+                      eventStatus={order.event?.status}
+                    />
                   ) : null}
 
                   {isPending ? (
@@ -312,6 +348,9 @@ const styles = StyleSheet.create({
   },
   paidIconBg: {
     backgroundColor: FastTixColors.successBg,
+  },
+  cancelledIconBg: {
+    backgroundColor: FastTixColors.dangerBg,
   },
   pendingIconBg: {
     backgroundColor: FastTixColors.warningBg,
