@@ -47,42 +47,10 @@ export function getApiBaseUrl(): string {
 
 export async function initApiBaseUrl(): Promise<string> {
   try {
-    const saved = await AsyncStorage.getItem(CUSTOM_API_URL_KEY);
-    if (saved && saved.trim()) {
-      activeApiBaseUrl = normalizeApiBaseUrl(saved);
-      return activeApiBaseUrl;
-    }
+    await AsyncStorage.removeItem(CUSTOM_API_URL_KEY);
   } catch {
-    // Ignore storage read failure and fallback to auto-detected URL.
+    // Ignore cleanup errors for deprecated custom URL override.
   }
   activeApiBaseUrl = getAutoDetectedApiBaseUrl();
   return activeApiBaseUrl;
-}
-
-export async function setCustomApiBaseUrl(
-  rawUrl: string | null
-): Promise<string> {
-  const clean = rawUrl ? normalizeApiBaseUrl(rawUrl) : "";
-  if (!clean) {
-    try {
-      await AsyncStorage.removeItem(CUSTOM_API_URL_KEY);
-    } catch {
-      // Ignore storage delete error
-    }
-    activeApiBaseUrl = getAutoDetectedApiBaseUrl();
-    return activeApiBaseUrl;
-  }
-
-  await AsyncStorage.setItem(CUSTOM_API_URL_KEY, clean);
-  activeApiBaseUrl = clean;
-  return activeApiBaseUrl;
-}
-
-export async function hasCustomApiBaseUrl(): Promise<boolean> {
-  try {
-    const saved = await AsyncStorage.getItem(CUSTOM_API_URL_KEY);
-    return Boolean(saved && saved.trim());
-  } catch {
-    return false;
-  }
 }
