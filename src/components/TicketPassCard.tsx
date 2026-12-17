@@ -5,6 +5,7 @@ import { FastTixColors } from "@/constants/fasttix";
 import { formatDateTime } from "@/lib/format";
 import { CustomerTicket, formatTicketSeat } from "@/lib/order";
 import { formatCustomerTicketLabel } from "@/lib/ticketDisplay";
+import RefundStatusCard from "./RefundStatusCard";
 import TicketQRCode from "./TicketQRCode";
 
 interface TicketPassCardProps {
@@ -49,6 +50,9 @@ export default function TicketPassCard({
   const displayCategory = formatCustomerTicketLabel(ticket.nama_tiket);
   const seatLabel = formatTicketSeat(ticket);
   const isValid = (ticket.status || "").trim().toLowerCase() === "valid";
+  const isEventCancelled =
+    (ticket.event_status || "").trim().toLowerCase() === "cancelled";
+  const canShowQR = isValid && !isEventCancelled && Boolean(ticket.qr_token);
 
   return (
     <>
@@ -138,22 +142,38 @@ export default function TicketPassCard({
             </View>
 
             <View style={styles.qrCol}>
-              <Pressable
-                onPress={() => setQrModalOpen(true)}
-                style={styles.qrTapWrap}
-                accessibilityRole="button"
-                accessibilityLabel="Perbesar QR Code tiket"
-              >
-                <TicketQRCode value={ticket.qr_token} size={112} />
-                <View style={styles.zoomHint}>
+              {canShowQR ? (
+                <Pressable
+                  onPress={() => setQrModalOpen(true)}
+                  style={styles.qrTapWrap}
+                  accessibilityRole="button"
+                  accessibilityLabel="Perbesar QR Code tiket"
+                >
+                  <TicketQRCode value={ticket.qr_token} size={112} />
+                  <View style={styles.zoomHint}>
+                    <Ionicons
+                      name="expand-outline"
+                      size={12}
+                      color={FastTixColors.brandBlue}
+                    />
+                    <Text style={styles.zoomHintText}>Perbesar QR</Text>
+                  </View>
+                </Pressable>
+              ) : (
+                <View style={styles.disabledQrBox}>
                   <Ionicons
-                    name="expand-outline"
-                    size={12}
-                    color={FastTixColors.brandBlue}
+                    name={
+                      (ticket.status || "").trim().toLowerCase() === "used"
+                        ? "checkmark-done-outline"
+                        : "lock-closed-outline"
+                    }
+                    size={26}
+                    color={FastTixColors.textMuted}
                   />
-                  <Text style={styles.zoomHintText}>Perbesar QR</Text>
+                  <Text style={styles.disabledQrTitle}>QR Nonaktif</Text>
+                  <Text style={styles.disabledQrSub}>{statusInfo.label}</Text>
                 </View>
-              </Pressable>
+              )}
             </View>
           </View>
 
@@ -165,10 +185,18 @@ export default function TicketPassCard({
             </View>
           ) : null}
 
+          {isEventCancelled || ticket.refund ? (
+            <RefundStatusCard
+              refund={ticket.refund}
+              eventStatus={ticket.event_status}
+              compact
+            />
+          ) : null}
+
           {onPressOrder && ticket.order_id > 0 ? (
             <View style={styles.footerRow}>
               <Text style={styles.helperText}>
-                {isValid
+                {canShowQR
                   ? "Tunjukkan QR ini ke petugas saat masuk venue"
                   : "Tiket tidak lagi aktif untuk check-in"}
               </Text>
@@ -184,7 +212,7 @@ export default function TicketPassCard({
       </View>
 
       <Modal
-        visible={qrModalOpen}
+        visible={canShowQR && qrModalOpen}
         transparent
         animationType="fade"
         onRequestClose={() => setQrModalOpen(false)}
@@ -391,6 +419,30 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "700",
     color: FastTixColors.brandBlue,
+  },
+  disabledQrBox: {
+    width: 112,
+    height: 112,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderStyle: "dashed",
+    borderColor: FastTixColors.border,
+    backgroundColor: FastTixColors.surfaceMuted,
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 8,
+    gap: 4,
+  },
+  disabledQrTitle: {
+    fontSize: 11,
+    fontWeight: "700",
+    color: FastTixColors.textPrimary,
+    textAlign: "center",
+  },
+  disabledQrSub: {
+    fontSize: 10,
+    color: FastTixColors.textMuted,
+    textAlign: "center",
   },
   usedNotice: {
     backgroundColor: FastTixColors.surfaceMuted,
