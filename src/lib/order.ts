@@ -18,7 +18,24 @@ export interface OrderEventSummary {
   foto?: string | null;
   tanggal_mulai: string;
   tanggal_selesai?: string | null;
+  status?: string;
   nama_venue?: string;
+}
+
+export interface OrderRefundSummary {
+  id: number;
+  refund_type: string;
+  refund_channel: string;
+  refund_key: string;
+  midtrans_refund_id?: string | null;
+  ticket_amount: number;
+  admin_fee_amount: number;
+  total_refund_amount: number;
+  status: "pending" | "processing" | "succeeded" | "failed" | string;
+  reason?: string | null;
+  manual_reference?: string | null;
+  requested_at: string;
+  processed_at?: string | null;
 }
 
 export interface OrderVenueSummary {
@@ -67,11 +84,13 @@ export interface CustomerTicket extends TicketSeatInfo {
   used_at?: string | null;
   nama_tiket: string;
   nama_konser?: string;
+  event_status?: string;
   foto_konser?: string | null;
   tanggal_mulai?: string | null;
   tanggal_selesai?: string | null;
   nama_venue?: string;
   kota_venue?: string;
+  refund?: OrderRefundSummary | null;
 }
 
 export interface PayOrderData {
@@ -116,6 +135,57 @@ export function formatTicketSeat(ticket: TicketSeatInfo): string | null {
   return null;
 }
 
+export function getRefundStatusInfo(status?: string): {
+  label: string;
+  bg: string;
+  border: string;
+  text: string;
+} {
+  switch ((status || "").trim().toLowerCase()) {
+    case "succeeded":
+      return {
+        label: "Dana Dikembalikan",
+        bg: "#ECFDF5",
+        border: "#A7F3D0",
+        text: "#047857",
+      };
+    case "processing":
+      return {
+        label: "Sedang Diproses",
+        bg: "#EFF6FF",
+        border: "#BFDBFE",
+        text: "#1D4ED8",
+      };
+    case "failed":
+      return {
+        label: "Menunggu Penyelesaian Manual",
+        bg: "#FFF1F2",
+        border: "#FECDD3",
+        text: "#BE123C",
+      };
+    default:
+      return {
+        label: "Menunggu Proses Refund",
+        bg: "#FFFBEB",
+        border: "#FDE68A",
+        text: "#B45309",
+      };
+  }
+}
+
+export function getRefundChannelLabel(channel?: string): string {
+  switch ((channel || "").trim().toLowerCase()) {
+    case "midtrans":
+      return "Midtrans";
+    case "offline_transfer":
+      return "Transfer Offline";
+    case "offline_cash":
+      return "Cash / Loket Offline";
+    default:
+      return channel || "-";
+  }
+}
+
 export class OrderApiError extends Error {
   status: number;
 
@@ -146,6 +216,7 @@ export interface Order {
   event?: OrderEventSummary | null;
   venue?: OrderVenueSummary | null;
   payment?: OrderPaymentSummary | null;
+  refund?: OrderRefundSummary | null;
   order_items?: OrderItem[];
   tickets?: OrderIssuedTicket[];
 }
