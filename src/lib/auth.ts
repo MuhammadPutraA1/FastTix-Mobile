@@ -481,21 +481,29 @@ export const authService = {
 
   async logout(): Promise<void> {
     const refreshToken = await this.getRefreshToken();
-    try {
-      if (refreshToken) {
+    await this.clearSession();
+    if (!refreshToken) {
+      return;
+    }
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 2500);
+    void (async () => {
+      try {
         await fetch(`${getApiBaseUrl()}/logout`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({ refresh_token: refreshToken }),
+          signal: controller.signal,
         });
+      } catch {
+        // Ignore network errors on logout; local session is already cleared.
+      } finally {
+        clearTimeout(timeoutId);
       }
-    } catch {
-      // Ignore network errors on logout and always clear local session.
-    } finally {
-      await this.clearSession();
-    }
+    })();
   },
 
   async changePassword(
