@@ -18,19 +18,14 @@ import FastTixLogo from "@/components/FastTixLogo";
 import { FastTixColors } from "@/constants/fasttix";
 import { useAuth } from "@/contexts/AuthContext";
 import { isValidEmailFormat } from "@/lib/auth";
-import { getAutoDetectedApiBaseUrl } from "@/lib/config";
 
 export default function LoginScreen() {
-  const { signIn, apiBaseUrl, updateApiBaseUrl } = useAuth();
+  const { signIn } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  const [showServerConfig, setShowServerConfig] = useState(false);
-  const [serverUrlInput, setServerUrlInput] = useState(apiBaseUrl);
-  const [serverSavedMsg, setServerSavedMsg] = useState<string | null>(null);
 
   const handleLogin = async () => {
     setError(null);
@@ -56,18 +51,6 @@ export default function LoginScreen() {
     } finally {
       setIsLoading(false);
     }
-  };
-
-  const handleSaveServerUrl = async () => {
-    const updated = await updateApiBaseUrl(serverUrlInput.trim() || null);
-    setServerUrlInput(updated);
-    setServerSavedMsg(`Server API aktif: ${updated}`);
-  };
-
-  const handleResetServerUrl = async () => {
-    const reset = await updateApiBaseUrl(null);
-    setServerUrlInput(reset);
-    setServerSavedMsg(`Kembali ke deteksi otomatis: ${reset}`);
   };
 
   return (
@@ -198,70 +181,6 @@ export default function LoginScreen() {
                   <Text style={styles.linkTextBold}>Daftar sekarang</Text>
                 </Pressable>
               </Link>
-            </View>
-
-            {/* Backend Server URL Helper for Expo Go LAN/Tunnel Testing */}
-            <View style={styles.serverBox}>
-              <Pressable
-                onPress={() => {
-                  setServerUrlInput(apiBaseUrl);
-                  setServerSavedMsg(null);
-                  setShowServerConfig((prev) => !prev);
-                }}
-                style={styles.serverToggle}
-              >
-                <View style={styles.serverToggleLeft}>
-                  <Ionicons
-                    name="server-outline"
-                    size={15}
-                    color={FastTixColors.textMuted}
-                  />
-                  <Text style={styles.serverLabel} numberOfLines={1}>
-                    API: {apiBaseUrl}
-                  </Text>
-                </View>
-                <Ionicons
-                  name={showServerConfig ? "chevron-up" : "chevron-down"}
-                  size={16}
-                  color={FastTixColors.textMuted}
-                />
-              </Pressable>
-
-              {showServerConfig ? (
-                <View style={styles.serverPanel}>
-                  <Text style={styles.serverHint}>
-                    Saat tes dengan Expo Go di HP fisik, pastikan HP & PC berada
-                    di Wi-Fi yang sama dan gunakan IP LAN PC (default deteksi:{" "}
-                    {getAutoDetectedApiBaseUrl()}).
-                  </Text>
-                  <TextInput
-                    style={styles.serverInput}
-                    value={serverUrlInput}
-                    onChangeText={setServerUrlInput}
-                    placeholder="http://192.168.1.10:8081/api"
-                    placeholderTextColor={FastTixColors.textSubtle}
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                  />
-                  {serverSavedMsg ? (
-                    <Text style={styles.serverSuccess}>{serverSavedMsg}</Text>
-                  ) : null}
-                  <View style={styles.serverBtnRow}>
-                    <Pressable
-                      onPress={handleSaveServerUrl}
-                      style={styles.serverSaveBtn}
-                    >
-                      <Text style={styles.serverSaveText}>Simpan URL</Text>
-                    </Pressable>
-                    <Pressable
-                      onPress={handleResetServerUrl}
-                      style={styles.serverResetBtn}
-                    >
-                      <Text style={styles.serverResetText}>Auto</Text>
-                    </Pressable>
-                  </View>
-                </View>
-              ) : null}
             </View>
           </View>
         </ScrollView>
@@ -412,93 +331,5 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "800",
     color: FastTixColors.brandBlue,
-  },
-  serverBox: {
-    marginTop: 12,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: FastTixColors.border,
-    backgroundColor: FastTixColors.surfaceMuted,
-    overflow: "hidden",
-  },
-  serverToggle: {
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 8,
-  },
-  serverToggleLeft: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 7,
-  },
-  serverLabel: {
-    flex: 1,
-    fontSize: 11.5,
-    fontWeight: "600",
-    color: FastTixColors.textSecondary,
-  },
-  serverPanel: {
-    paddingHorizontal: 12,
-    paddingBottom: 12,
-    gap: 8,
-    borderTopWidth: 1,
-    borderTopColor: FastTixColors.border,
-    paddingTop: 10,
-  },
-  serverHint: {
-    fontSize: 11,
-    color: FastTixColors.textMuted,
-    lineHeight: 16,
-  },
-  serverInput: {
-    height: 40,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: FastTixColors.border,
-    backgroundColor: "#FFFFFF",
-    paddingHorizontal: 11,
-    fontSize: 12.5,
-    color: FastTixColors.textPrimary,
-  },
-  serverSuccess: {
-    fontSize: 11.5,
-    fontWeight: "600",
-    color: FastTixColors.successText,
-  },
-  serverBtnRow: {
-    flexDirection: "row",
-    gap: 8,
-  },
-  serverSaveBtn: {
-    flex: 1,
-    height: 36,
-    borderRadius: 9,
-    backgroundColor: FastTixColors.brandDark,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  serverSaveText: {
-    color: "#FFFFFF",
-    fontSize: 12,
-    fontWeight: "700",
-  },
-  serverResetBtn: {
-    height: 36,
-    paddingHorizontal: 14,
-    borderRadius: 9,
-    borderWidth: 1,
-    borderColor: FastTixColors.border,
-    backgroundColor: "#FFFFFF",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  serverResetText: {
-    color: FastTixColors.textSecondary,
-    fontSize: 12,
-    fontWeight: "700",
   },
 });
