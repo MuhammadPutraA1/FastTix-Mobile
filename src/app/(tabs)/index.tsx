@@ -508,8 +508,8 @@ const styles = StyleSheet.create({
   },
   bannerSlide: {
     width: BANNER_WIDTH,
-    height: 158,
-    borderRadius: 18,
+    aspectRatio: 1600 / 480,
+    borderRadius: 16,
     overflow: "hidden",
     backgroundColor: FastTixColors.brandSoftBlue,
   },
