@@ -15,8 +15,13 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { FastTixColors } from "@/constants/fasttix";
 import { formatDateTime, formatRupiah } from "@/lib/format";
-import { Order, orderService } from "@/lib/order";
+import {
+  Order,
+  getRefundStatusInfo,
+  orderService,
+} from "@/lib/order";
 import { formatCustomerTicketLabel } from "@/lib/ticketDisplay";
+import RefundStatusCard from "@/components/RefundStatusCard";
 
 function getOrderBadgeStyle(status: string) {
   switch ((status || "").toLowerCase()) {
@@ -152,6 +157,12 @@ export default function TransactionsScreen() {
           const badge = getOrderBadgeStyle(item.status);
           const isPending = item.status.toLowerCase() === "pending";
           const isPaid = item.status.toLowerCase() === "paid";
+          const isCancelledWithRefund =
+            item.status.toLowerCase() === "cancelled" &&
+            (Boolean(item.paid_at) || Boolean(item.refund));
+          const refundBadge = item.refund
+            ? getRefundStatusInfo(item.refund.status)
+            : null;
 
           return (
             <Pressable
@@ -192,6 +203,52 @@ export default function TransactionsScreen() {
                 </Text>
               ) : null}
 
+              {item.event?.status?.toLowerCase() === "cancelled" ||
+              refundBadge ? (
+                <View style={styles.refundPillsRow}>
+                  {item.event?.status?.toLowerCase() === "cancelled" ? (
+                    <View
+                      style={[
+                        styles.miniBadge,
+                        {
+                          backgroundColor: FastTixColors.dangerBg,
+                          borderColor: FastTixColors.dangerBorder,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.miniBadgeText,
+                          { color: FastTixColors.dangerText },
+                        ]}
+                      >
+                        Event Dibatalkan
+                      </Text>
+                    </View>
+                  ) : null}
+                  {refundBadge ? (
+                    <View
+                      style={[
+                        styles.miniBadge,
+                        {
+                          backgroundColor: refundBadge.bg,
+                          borderColor: refundBadge.border,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.miniBadgeText,
+                          { color: refundBadge.text },
+                        ]}
+                      >
+                        Refund: {refundBadge.label}
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
+              ) : null}
+
               <View style={styles.cardBottom}>
                 <View>
                   <Text style={styles.totalLabel}>Total Pembayaran</Text>
@@ -223,6 +280,18 @@ export default function TransactionsScreen() {
                     style={styles.ticketBtn}
                   >
                     <Text style={styles.ticketBtnText}>Lihat E-Ticket</Text>
+                  </Pressable>
+                ) : isCancelledWithRefund ? (
+                  <Pressable
+                    onPress={() =>
+                      router.push({
+                        pathname: "/orders/[id]/tickets",
+                        params: { id: String(item.id) },
+                      })
+                    }
+                    style={styles.refundBtn}
+                  >
+                    <Text style={styles.refundBtnText}>Info Refund</Text>
                   </Pressable>
                 ) : (
                   <Text style={styles.detailLink}>Detail →</Text>
@@ -340,6 +409,14 @@ export default function TransactionsScreen() {
                     ) : null}
                   </View>
 
+                  {selectedOrder.refund ||
+                  selectedOrder.event?.status?.toLowerCase() === "cancelled" ? (
+                    <RefundStatusCard
+                      refund={selectedOrder.refund}
+                      eventStatus={selectedOrder.event?.status}
+                    />
+                  ) : null}
+
                   <View style={styles.detailCard}>
                     <Text style={styles.sectionCap}>ITEM PESANAN</Text>
                     {(selectedOrder.order_items || []).map((oi) => (
@@ -395,7 +472,10 @@ export default function TransactionsScreen() {
                       Lanjutkan Pembayaran
                     </Text>
                   </Pressable>
-                ) : selectedOrder.status.toLowerCase() === "paid" ? (
+                ) : selectedOrder.status.toLowerCase() === "paid" ||
+                  (selectedOrder.status.toLowerCase() === "cancelled" &&
+                    (Boolean(selectedOrder.paid_at) ||
+                      Boolean(selectedOrder.refund))) ? (
                   <Pressable
                     onPress={() => {
                       const targetId = selectedOrder.id;
@@ -408,7 +488,9 @@ export default function TransactionsScreen() {
                     style={styles.modalPrimaryBtn}
                   >
                     <Text style={styles.modalPrimaryBtnText}>
-                      Buka E-Ticket & QR Check-In
+                      {selectedOrder.status.toLowerCase() === "paid"
+                        ? "Buka E-Ticket & QR Check-In"
+                        : "Lihat Detail Refund & Tiket"}
                     </Text>
                   </Pressable>
                 ) : (
@@ -535,6 +617,21 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: FastTixColors.textSecondary,
   },
+  refundPillsRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 6,
+  },
+  miniBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 2.5,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  miniBadgeText: {
+    fontSize: 10.5,
+    fontWeight: "700",
+  },
   cardBottom: {
     marginTop: 4,
     paddingTop: 10,
@@ -575,6 +672,19 @@ const styles = StyleSheet.create({
   },
   ticketBtnText: {
     color: FastTixColors.successText,
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  refundBtn: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 10,
+    backgroundColor: FastTixColors.dangerBg,
+    borderWidth: 1,
+    borderColor: FastTixColors.dangerBorder,
+  },
+  refundBtnText: {
+    color: FastTixColors.dangerText,
     fontSize: 12,
     fontWeight: "700",
   },
