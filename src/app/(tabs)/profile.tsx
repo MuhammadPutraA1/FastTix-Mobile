@@ -20,7 +20,7 @@ import { authService, MobileImageUploadAsset } from "@/lib/auth";
 import { validateAndPrepareImageAsset } from "@/lib/upload";
 
 export default function ProfileScreen() {
-  const { user, signOut, refreshUser, apiBaseUrl } = useAuth();
+  const { user, signOut, refreshUser } = useAuth();
   const [nama, setNama] = useState(user?.nama || "");
   const [prevUserNama, setPrevUserNama] = useState(user?.nama || "");
   const [savingName, setSavingName] = useState(false);
@@ -360,7 +360,7 @@ export default function ProfileScreen() {
 
           <Pressable
             onPress={() => router.push("/contact-us")}
-            style={styles.menuRow}
+            style={[styles.menuRow, styles.menuRowLast]}
           >
             <View style={styles.menuLeft}>
               <Ionicons
@@ -376,17 +376,6 @@ export default function ProfileScreen() {
               color={FastTixColors.textSubtle}
             />
           </Pressable>
-
-          <View style={styles.serverInfoRow}>
-            <Ionicons
-              name="server-outline"
-              size={16}
-              color={FastTixColors.textMuted}
-            />
-            <Text style={styles.serverInfoText} numberOfLines={1}>
-              API: {apiBaseUrl}
-            </Text>
-          </View>
         </View>
 
         <Pressable onPress={handleLogout} style={styles.logoutBtn}>
@@ -584,6 +573,10 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: FastTixColors.borderLight,
   },
+  menuRowLast: {
+    borderBottomWidth: 0,
+    paddingBottom: 2,
+  },
   menuLeft: {
     flexDirection: "row",
     alignItems: "center",
@@ -593,17 +586,6 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     fontWeight: "700",
     color: FastTixColors.textPrimary,
-  },
-  serverInfoRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingTop: 4,
-  },
-  serverInfoText: {
-    flex: 1,
-    fontSize: 11.5,
-    color: FastTixColors.textMuted,
   },
   logoutBtn: {
     height: 48,
