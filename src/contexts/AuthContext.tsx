@@ -10,21 +10,15 @@ import {
   subscribeUserUpdates,
   User,
 } from "@/lib/auth";
-import {
-  getApiBaseUrl,
-  initApiBaseUrl,
-  setCustomApiBaseUrl,
-} from "@/lib/config";
+import { initApiBaseUrl } from "@/lib/config";
 
 interface AuthContextValue {
   user: User | null;
   isAuthenticated: boolean;
   isBootstrapping: boolean;
-  apiBaseUrl: string;
   signIn: (email: string, password: string) => Promise<User>;
   signOut: () => Promise<void>;
   refreshUser: () => Promise<User | null>;
-  updateApiBaseUrl: (rawUrl: string | null) => Promise<string>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -33,18 +27,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isBootstrapping, setIsBootstrapping] = useState(true);
-  const [apiBaseUrl, setApiBaseUrl] = useState<string>(() => getApiBaseUrl());
 
   useEffect(() => {
     let active = true;
 
     (async () => {
       try {
-        const resolvedUrl = await initApiBaseUrl();
+        await initApiBaseUrl();
         // Enforce login-first policy on every cold app launch as requested.
         await authService.clearSession();
         if (active) {
-          setApiBaseUrl(resolvedUrl);
           setUser(null);
           setIsAuthenticated(false);
         }
@@ -100,23 +92,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return null;
   }, []);
 
-  const updateApiBaseUrl = useCallback(async (rawUrl: string | null) => {
-    const nextUrl = await setCustomApiBaseUrl(rawUrl);
-    setApiBaseUrl(nextUrl);
-    return nextUrl;
-  }, []);
-
   return (
     <AuthContext.Provider
       value={{
         user,
         isAuthenticated,
         isBootstrapping,
-        apiBaseUrl,
         signIn,
         signOut,
         refreshUser,
-        updateApiBaseUrl,
       }}
     >
       {children}
